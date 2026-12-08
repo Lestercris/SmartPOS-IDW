@@ -307,12 +307,12 @@ export default function App() {
   useEffect(() => {
     if (!user || locked) return;
     const reset = () => {
-      setIdleSeconds(300);
+      setIdleSeconds(900);
       clearTimeout(idleTimer.current);
-      idleTimer.current = setTimeout(() => { setLocked(true); setPin(""); showNotice("Sesión bloqueada por inactividad (5 minutos)."); }, 300000);
+      idleTimer.current = setTimeout(() => { setLocked(true); setPin(""); showNotice("Sesión bloqueada por inactividad (15 minutos sin tocar)."); }, 900000);
     };
     const tick = setInterval(() => setIdleSeconds(s => Math.max(0, s - 1)), 1000);
-    const events = ["mousemove", "mousedown", "keydown", "touchstart", "click"];
+    const events = ["mousemove", "mousedown", "keydown", "touchstart", "touchmove", "click", "scroll", "wheel", "pointerdown"];
     events.forEach(e => window.addEventListener(e, reset, { passive: true }));
     reset();
     return () => { clearInterval(tick); clearTimeout(idleTimer.current); events.forEach(e => window.removeEventListener(e, reset)); };
@@ -686,7 +686,7 @@ export default function App() {
     return (
       <div style={{ boxSizing: "border-box", minHeight: "100vh", background: "#10141c" }} className="overflow-x-clip text-white flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-[460px] bg-[#191c22] border border-white/10 rounded-3xl p-5 sm:p-7 shadow-2xl rise">
-          <div className="flex items-center gap-3"><div className="w-11 h-11 rounded-xl bg-[var(--green)] grid place-items-center font-black text-2xl">S</div><div><div className="font-black text-xl leading-none">SmartPOS-IDW</div><div className="text-[11px] tracking-[.18em] text-white/50 mt-1">PASO 4 FINAL · TPV + CARTA + CONFIGURACIÓN</div></div><ShieldCheck className="ml-auto text-emerald-400" size={26} /></div>
+          <div className="flex items-center gap-3"><div className="w-11 h-11 rounded-xl bg-[var(--green)] grid place-items-center font-black text-2xl">S</div><div><div className="font-black text-xl leading-none">SmartPOS-IDW</div><div className="text-[11px] tracking-[.18em] text-white/50 mt-1">© ISAHYDESARROLLOWEB.COM · TPV + CARTA + CONFIGURACIÓN</div></div><ShieldCheck className="ml-auto text-emerald-400" size={26} /></div>
           <h1 className="text-[26px] font-black mt-6 leading-tight">{locked ? `Sesión bloqueada · ${user?.name}` : "Acceso con PIN"}</h1>
           <p className="text-sm text-white/60 mt-1">{locked ? "Introduce el PIN de tu rol para continuar. Sin PIN no se puede vender." : "Introduce tu PIN para entrar. Sin PIN no se puede vender."}</p>
           <div className="mt-5 bg-black/30 rounded-2xl p-4 flex items-center justify-between">
@@ -713,7 +713,7 @@ export default function App() {
     <div data-safe-area-inset-root style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100vh", background: "var(--bg)" }} className="overflow-x-clip">
       <header data-safe-area-sticky-top style={{ top: "var(--safe-area-inset-top)" }} className="sticky z-30 bg-[var(--dark)] text-white shadow-lg">
         <div className="max-w-[1480px] mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2 sm:gap-3 flex-wrap">
-          <div className="flex items-center gap-2 shrink-0"><div className="w-9 h-9 rounded-lg bg-[var(--green)] grid place-items-center font-black text-lg leading-none">S</div><div className="leading-none"><div className="font-black tracking-tight text-[17px] sm:text-[19px] [overflow-wrap:anywhere]">{settings.restaurantName}</div><div className="text-[9px] text-white/60 tracking-[.16em]">SMARTPOS-IDW · PASO 4 FINAL</div></div></div>
+          <div className="flex items-center gap-2 shrink-0"><div className="w-9 h-9 rounded-lg bg-[var(--green)] grid place-items-center font-black text-lg leading-none">S</div><div className="leading-none"><div className="font-black tracking-tight text-[17px] sm:text-[19px] [overflow-wrap:anywhere]">{settings.restaurantName}</div><div className="text-[9px] text-white/60 tracking-[.16em]">SMARTPOS-IDW · © ISAHYDESARROLLOWEB.COM</div></div></div>
           <label className="flex-1 min-w-[160px] max-w-[420px] flex items-center gap-2 bg-[var(--dark2)] rounded-xl px-3 h-11 border border-white/10 focus-within:border-white/40"><Search size={18} className="text-white/60 shrink-0" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar producto…" className="bg-transparent outline-none w-full text-[15px] placeholder:text-white/40" aria-label="Buscar producto" />{search && <button onClick={() => setSearch("")} aria-label="Limpiar búsqueda"><X size={16} /></button>}</label>
           <nav className="flex items-center gap-1 sm:gap-1.5 flex-wrap" aria-label="Secciones">
             {visibleTabs.map(t => <button key={t} onClick={() => setTab(t)} className={`px-2.5 sm:px-3 h-10 rounded-lg text-[12px] sm:text-[13px] font-bold ${tab === t ? "bg-white text-black" : "bg-white/10 hover:bg-white/20"}`}>{t === "TPV" ? "TPV" : t === "Cocina" ? "🍳 Cocina" : t}</button>)}
@@ -917,7 +917,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="max-w-[1480px] mx-auto px-4 pb-24 sm:pb-8 text-[12px] text-gray-500 flex flex-wrap gap-x-4 gap-y-1"><span>SmartPOS-IDW - Cumple RGPD y LOPDGDD. No vende datos. No guarda números de tarjeta.</span><span>{settings.restaurantName} · Paso 4 Final · TPV + Mesas + Cocina KDS + Caja y Turnos + Inventario + Clientes + Reservas + Delivery + Dashboard + Carta + Configuración</span><span>Precios con IVA incluido. {settings.ticketMessage}</span></footer>
+      <footer className="max-w-[1480px] mx-auto px-4 pb-24 sm:pb-8 text-[12px] text-gray-500 flex flex-wrap gap-x-4 gap-y-1"><span>SmartPOS-IDW - Cumple RGPD y LOPDGDD. No vende datos. No guarda números de tarjeta.</span><span>© isahydesarrolloweb.com · {settings.restaurantName} · TPV + Mesas + Cocina KDS + Caja y Turnos + Inventario + Clientes + Reservas + Delivery + Dashboard + Carta + Configuración</span><span>Precios con IVA incluido. {settings.ticketMessage}</span></footer>
 
       {shiftPrompt && user && (user.role === "Admin" || user.role === "Cajero") && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-[2px] pt-[max(1rem,var(--safe-area-inset-top))] pb-6 px-3">
