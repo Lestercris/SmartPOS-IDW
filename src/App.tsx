@@ -432,7 +432,14 @@ export default function App() {
       logAudit("Apertura de turno", `Turno abierto por ${user.name} · Importe inicial ${fmt(value.openingCash)}`, user);
       showNotice(`Turno abierto: ${user.name} · Importe inicial ${fmt(value.openingCash)}.`);
       setShiftPrompt(false); setOpeningCash("");
-    } catch (e: any) { setShiftError(e.message || "No se pudo abrir el turno."); }
+    } catch (e: any) {
+      // En Vercel no hay backend "actions", abrimos el turno en local para que no salga Error 404
+      const created: ShiftRec = { id: `local-${Date.now()}`, value };
+      setShifts(prev => [...prev, created]); setCurrentShift(created);
+      logAudit("Apertura de turno", `Turno abierto por ${user.name} · Importe inicial ${fmt(value.openingCash)}`, user);
+      showNotice(`Turno abierto: ${user.name} · Importe inicial ${fmt(value.openingCash)}.`);
+      setShiftPrompt(false); setOpeningCash("");
+    }
     setBusyShift(false);
   };
 
