@@ -1,7 +1,7 @@
-# SmartPOS-IDW V13
+# SmartPOS-IDW V14
 
-- Admin: https://smart-pos-idw.vercel.app/ (PIN 1234 / 1000 / 2000 / 3000)
-- Cliente sin PIN: https://smart-pos-idw.vercel.app/?vista=cliente (ya no sale blanca, usa menuProducts)
+- Admin: https://smart-pos-idw.vercel.app/
+- Cliente sin PIN: https://smart-pos-idw.vercel.app/?vista=cliente
 - Cocina sin PIN: https://smart-pos-idw.vercel.app/?vista=cocina
-- Turno sin Error 404, bloqueo 15 minutos.
+- Turno sin Error 404, bloqueo 15 minutos, llaves equilibradas (sin Unexpected }).
 - © isahydesarrolloweb.com
