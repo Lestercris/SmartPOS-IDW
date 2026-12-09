@@ -716,6 +716,37 @@ export default function App() {
   const canPay = user.role !== "Camarero" && user.role !== "Cocina";
   const canSeeCash = user.role === "Admin" || user.role === "Cajero";
 
+  const isCustomerLink = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('vista') === 'cliente';
+  if (isCustomerLink) {
+    const lastItem = ticket?.lines?.[ticket.lines.length - 1];
+    const lastProduct = lastItem ? products.find(p => p.id === lastItem.id) : undefined;
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f1115', color: 'white', padding: '24px', fontFamily: 'system-ui' }}>
+        <div style={{ maxWidth: '640px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div><div style={{ fontSize: '28px', fontWeight: 900 }}>{settings.restaurantName}</div><div style={{ opacity: 0.6, fontSize: '13px' }}>© isahydesarrolloweb.com · SmartPOS-IDW</div></div>
+            <div style={{ background: '#22c55e', color: 'black', padding: '6px 12px', borderRadius: '999px', fontWeight: 800, fontSize: '12px' }}>● EN VIVO</div>
+          </div>
+          <div style={{ background: '#1c1f26', borderRadius: '24px', padding: '24px', marginTop: '24px' }}>
+            <div style={{ opacity: 0.6, fontSize: '12px', letterSpacing: '2px' }}>PANTALLA CLIENTE · TOTAL A PAGAR</div>
+            <div style={{ fontSize: '72px', fontWeight: 900, lineHeight: 1 }}>{fmt(total)}</div>
+            <div style={{ marginTop: '8px', opacity: 0.8 }}>{items} artículos · Mesa {currentTable}</div>
+            {lastProduct && <div style={{ marginTop: '16px', background: '#2a2e37', borderRadius: '16px', padding: '14px', display: 'flex', justifyContent: 'space-between' }}><span>🍕 ÚLTIMO PRODUCTO AÑADIDO<br/><b>{lastProduct.name} · {fmt(lastProduct.price)}</b></span><span style={{ opacity: 0.6 }}>{new Date().toLocaleTimeString('es-ES')}</span></div>}
+          </div>
+          <div style={{ background: 'white', color: 'black', borderRadius: '24px', padding: '20px', marginTop: '16px' }}>
+            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900 }}>Carta · {settings.restaurantName}</h2>
+            <p style={{ opacity: 0.6, fontSize: '13px' }}>Esta es la vista del cliente. Para volver al TPV, quita <b>?vista=cliente</b> del enlace.</p>
+            <div style={{ display: 'grid', gap: '10px', marginTop: '12px' }}>
+              {products.filter(p => p.active !== false).slice(0, 30).map(p => (
+                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', border: '1px solid #eee', borderRadius: '12px', padding: '12px' }}><span><b>{p.name}</b><br/><span style={{ opacity: 0.6, fontSize: '12px' }}>{p.category}</span></span><b>{fmt(p.price)}</b></div>
+              ))}
+            </div>
+          </div>
+          <p style={{ textAlign: 'center', opacity: 0.5, fontSize: '12px', marginTop: '16px' }}>© isahydesarrolloweb.com · Los datos se cifran en tránsito y no se comparten con terceros sin consentimiento.</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div data-safe-area-inset-root style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100vh", background: "var(--bg)" }} className="overflow-x-clip">
       <header data-safe-area-sticky-top style={{ top: "var(--safe-area-inset-top)" }} className="sticky z-30 bg-[var(--dark)] text-white shadow-lg">
