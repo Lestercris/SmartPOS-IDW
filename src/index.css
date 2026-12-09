@@ -1,30 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-:root{
-  --bg:#e9e7e2;
-  --surface:#ffffff;
-  --ink:#15181e;
-  --muted:#6b7280;
-  --line:#d9d4cb;
-  --dark:#191c22;
-  --dark2:#262b35;
-  --green:#1faa4f;
-  --green-dark:#128539;
-  --amber:#f5a623;
-  --red:#d93a3a;
-  --blue:#2563eb;
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif}
-button,input,select{font:inherit}
-button{cursor:pointer}
-button:disabled{cursor:not-allowed;opacity:.55}
-.num{font-family:"SF Mono","Consolas",monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.scroll-thin::-webkit-scrollbar{width:6px;height:6px}
-.scroll-thin::-webkit-scrollbar-thumb{background:#c9c3b8;border-radius:99px}
-@keyframes pop{0%{transform:scale(.96)}100%{transform:scale(1)}}
-.pop{animation:pop .16s ease-out}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.rise{animation:rise .18s ease-out}
+:root { --bg: #f6f3ee; --green: #16a34a; --dark: #15181e; }
+body { background: var(--bg); font-family: system-ui, -apple-system, sans-serif; }
+.num { font-variant-numeric: tabular-nums; }
+.rise { animation: rise .25s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

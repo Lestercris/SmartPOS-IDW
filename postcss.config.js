@@ -1,1 +1,1 @@
-export default {plugins: {autoprefixer: {}, tailwindcss: {}}}
+export default { plugins: { tailwindcss: {}, autoprefixer: {} } };
