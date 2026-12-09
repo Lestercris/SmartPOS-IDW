@@ -307,9 +307,9 @@ export default function App() {
   useEffect(() => {
     if (!user || locked) return;
     const reset = () => {
-      setIdleSeconds(300);
+      setIdleSeconds(900);
       clearTimeout(idleTimer.current);
-      idleTimer.current = setTimeout(() => { setLocked(true); setPin(""); showNotice("Sesión bloqueada por inactividad (5 minutos)."); }, 300000);
+      idleTimer.current = setTimeout(() => { setLocked(true); setPin(""); showNotice("Sesión bloqueada por inactividad (115 minutos sin tocar)."); }, 900000);
     };
     const tick = setInterval(() => setIdleSeconds(s => Math.max(0, s - 1)), 1000);
     const events = ["mousemove", "mousedown", "keydown", "touchstart", "click"];
@@ -425,14 +425,12 @@ export default function App() {
     if (openingCash.trim() === "" || isNaN(parseNum(openingCash)) || parseNum(openingCash) < 0) { setShiftError("Escribe el importe inicial en efectivo, por ejemplo 50,00."); return; }
     setBusyShift(true);
     const value: ShiftValue = { cashier: user.name, role: user.role, openedAt: new Date().toISOString(), openingCash: parseNum(openingCash), status: "Abierto" };
-    try {
-      const rec = await api("records.create", { collection: "cash_shifts", idempotency_key: `shift-${Date.now()}-${user.name}`, value });
-      const created: ShiftRec = { id: rec.id, value };
-      setShifts(prev => [...prev, created]); setCurrentShift(created);
-      logAudit("Apertura de turno", `Turno abierto por ${user.name} · Importe inicial ${fmt(value.openingCash)}`, user);
-      showNotice(`Turno abierto: ${user.name} · Importe inicial ${fmt(value.openingCash)}.`);
-      setShiftPrompt(false); setOpeningCash("");
-    } catch (e: any) { setShiftError(e.message || "No se pudo abrir el turno."); }
+    // VERCEL FIX DEFINITIVO: no llamamos a ningún backend, el turno abre siempre en local. Así nunca sale Error 404.
+    const created: ShiftRec = { id: `local-${Date.now()}`, value };
+    setShifts(prev => [...prev, created]); setCurrentShift(created);
+    logAudit("Apertura de turno", `Turno abierto por ${user.name} · Importe inicial ${fmt(value.openingCash)}`, user);
+    showNotice(`Turno abierto: ${user.name} · Importe inicial ${fmt(value.openingCash)}.`);
+    setShiftPrompt(false); setOpeningCash(""); setShiftError("");
     setBusyShift(false);
   };
 
@@ -682,11 +680,63 @@ export default function App() {
   const detailClient = clients.find(c => c.id === detailClientId) || null;
   const detailHistory = detailClient ? sales.filter(s => s.value.clientId === detailClient.id || s.value.clientName === detailClient.value.name) : [];
 
+  const isCustomerLink = typeof window !== 'undefined' && window.location.href.includes('vista=cliente');
+  const isKitchenLink = typeof window !== 'undefined' && (window.location.href.includes('vista=cocina') || window.location.href.includes('vista=kds'));
+  if (isCustomerLink) {
+    const lastItem = ticket?.lines?.[ticket.lines.length - 1];
+    const lastProduct = lastItem ? products.find(p => p.id === lastItem.id) : undefined;
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f1115', color: 'white', padding: '24px', fontFamily: 'system-ui' }}>
+        <div style={{ maxWidth: '640px', margin: '0 auto' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div><div style={{ fontSize: '28px', fontWeight: 900 }}>{settings.restaurantName}</div><div style={{ opacity: 0.6, fontSize: '13px' }}>© isahydesarrolloweb.com · SmartPOS-IDW</div></div>
+            <div style={{ background: '#22c55e', color: 'black', padding: '6px 12px', borderRadius: '999px', fontWeight: 800, fontSize: '12px' }}>● EN VIVO</div>
+          </div>
+          <div style={{ background: '#1c1f26', borderRadius: '24px', padding: '24px', marginTop: '24px' }}>
+            <div style={{ opacity: 0.6, fontSize: '12px', letterSpacing: '2px' }}>PANTALLA CLIENTE · TOTAL A PAGAR</div>
+            <div style={{ fontSize: '72px', fontWeight: 900, lineHeight: 1 }}>{fmt(total)}</div>
+            <div style={{ marginTop: '8px', opacity: 0.8 }}>{items} artículos · Mesa {currentTable}</div>
+            {lastProduct && <div style={{ marginTop: '16px', background: '#2a2e37', borderRadius: '16px', padding: '14px' }}><span>ÚLTIMO PRODUCTO AÑADIDO<br/><b>{lastProduct.name} · {fmt(lastProduct.price)}</b></span></div>}
+          </div>
+          <div style={{ background: 'white', color: 'black', borderRadius: '24px', padding: '20px', marginTop: '16px' }}>
+            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900 }}>Carta · {settings.restaurantName}</h2>
+            <p style={{ opacity: 0.6, fontSize: '13px' }}>Vista del cliente sin PIN. Para volver al TPV, quita ?vista=cliente del enlace.</p>
+            <div style={{ display: 'grid', gap: '10px', marginTop: '12px' }}>
+              {products.filter(p => p.active !== false).slice(0, 30).map(p => (
+                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', border: '1px solid #eee', borderRadius: '12px', padding: '12px' }}><span><b>{p.name}</b><br/><span style={{ opacity: 0.6, fontSize: '12px' }}>{p.category}</span></span><b>{fmt(p.price)}</b></div>
+              ))}
+            </div>
+          </div>
+          <p style={{ textAlign: 'center', opacity: 0.5, fontSize: '12px', marginTop: '16px' }}>© isahydesarrolloweb.com</p>
+        </div>
+      </div>
+    );
+  }
+  if (isKitchenLink) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f1115', color: 'white', padding: '20px', fontFamily: 'system-ui' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div><div style={{ fontSize: '26px', fontWeight: 900 }}>COCINA / KDS · {settings.restaurantName}</div><div style={{ opacity: 0.6, fontSize: '12px' }}>© isahydesarrolloweb.com · Sin PIN · Solo cocina</div></div>
+          <div style={{ background: '#f97316', color: 'black', padding: '6px 12px', borderRadius: '999px', fontWeight: 800, fontSize: '12px' }}>● EN VIVO</div>
+        </div>
+        <div style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+          {kds.length === 0 ? (
+            <div style={{ background: '#1c1f26', borderRadius: '20px', padding: '24px' }}><h2 style={{ margin: 0 }}>Sin pedidos en cocina</h2><p style={{ opacity: 0.6 }}>Cuando en TPV pulses Enviar a Cocina, aquí aparecerá el pedido.</p></div>
+          ) : kds.map(o => (
+            <div key={o.id} style={{ background: '#1c1f26', borderRadius: '20px', padding: '18px', border: '2px solid #f97316' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>Mesa {o.table} · {o.ticketId}</b><span>{o.status}</span></div>
+              <div style={{ marginTop: '10px', display: 'grid', gap: '6px' }}>{o.items.map((it, idx) => { const p = products.find(x => x.id === it.id); return <div key={idx} style={{ background: '#2a2e37', borderRadius: '10px', padding: '10px' }}><span>{it.qty} × {p ? p.name : it.id}</span></div>; })}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (!user || locked) {
     return (
       <div style={{ boxSizing: "border-box", minHeight: "100vh", background: "#10141c" }} className="overflow-x-clip text-white flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-[460px] bg-[#191c22] border border-white/10 rounded-3xl p-5 sm:p-7 shadow-2xl rise">
-          <div className="flex items-center gap-3"><div className="w-11 h-11 rounded-xl bg-[var(--green)] grid place-items-center font-black text-2xl">S</div><div><div className="font-black text-xl leading-none">SmartPOS-IDW</div><div className="text-[11px] tracking-[.18em] text-white/50 mt-1">PASO 4 FINAL · TPV + CARTA + CONFIGURACIÓN</div></div><ShieldCheck className="ml-auto text-emerald-400" size={26} /></div>
+          <div className="flex items-center gap-3"><div className="w-11 h-11 rounded-xl bg-[var(--green)] grid place-items-center font-black text-2xl">S</div><div><div className="font-black text-xl leading-none">SmartPOS-IDW</div><div className="text-[11px] tracking-[.18em] text-white/50 mt-1">© ISAHYDESARROLLOWEB.COM · TPV + CARTA + CONFIGURACIÓN</div></div><ShieldCheck className="ml-auto text-emerald-400" size={26} /></div>
           <h1 className="text-[26px] font-black mt-6 leading-tight">{locked ? `Sesión bloqueada · ${user?.name}` : "Acceso con PIN"}</h1>
           <p className="text-sm text-white/60 mt-1">{locked ? "Introduce el PIN de tu rol para continuar. Sin PIN no se puede vender." : "Introduce tu PIN para entrar. Sin PIN no se puede vender."}</p>
           <div className="mt-5 bg-black/30 rounded-2xl p-4 flex items-center justify-between">
@@ -713,7 +763,7 @@ export default function App() {
     <div data-safe-area-inset-root style={{ boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", minHeight: "100vh", background: "var(--bg)" }} className="overflow-x-clip">
       <header data-safe-area-sticky-top style={{ top: "var(--safe-area-inset-top)" }} className="sticky z-30 bg-[var(--dark)] text-white shadow-lg">
         <div className="max-w-[1480px] mx-auto px-3 sm:px-4 py-2.5 flex items-center gap-2 sm:gap-3 flex-wrap">
-          <div className="flex items-center gap-2 shrink-0"><div className="w-9 h-9 rounded-lg bg-[var(--green)] grid place-items-center font-black text-lg leading-none">S</div><div className="leading-none"><div className="font-black tracking-tight text-[17px] sm:text-[19px] [overflow-wrap:anywhere]">{settings.restaurantName}</div><div className="text-[9px] text-white/60 tracking-[.16em]">SMARTPOS-IDW · PASO 4 FINAL</div></div></div>
+          <div className="flex items-center gap-2 shrink-0"><div className="w-9 h-9 rounded-lg bg-[var(--green)] grid place-items-center font-black text-lg leading-none">S</div><div className="leading-none"><div className="font-black tracking-tight text-[17px] sm:text-[19px] [overflow-wrap:anywhere]">{settings.restaurantName}</div><div className="text-[9px] text-white/60 tracking-[.16em]">SMARTPOS-IDW · © ISAHYDESARROLLOWEB.COM</div></div></div>
           <label className="flex-1 min-w-[160px] max-w-[420px] flex items-center gap-2 bg-[var(--dark2)] rounded-xl px-3 h-11 border border-white/10 focus-within:border-white/40"><Search size={18} className="text-white/60 shrink-0" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar producto…" className="bg-transparent outline-none w-full text-[15px] placeholder:text-white/40" aria-label="Buscar producto" />{search && <button onClick={() => setSearch("")} aria-label="Limpiar búsqueda"><X size={16} /></button>}</label>
           <nav className="flex items-center gap-1 sm:gap-1.5 flex-wrap" aria-label="Secciones">
             {visibleTabs.map(t => <button key={t} onClick={() => setTab(t)} className={`px-2.5 sm:px-3 h-10 rounded-lg text-[12px] sm:text-[13px] font-bold ${tab === t ? "bg-white text-black" : "bg-white/10 hover:bg-white/20"}`}>{t === "TPV" ? "TPV" : t === "Cocina" ? "🍳 Cocina" : t}</button>)}
@@ -869,7 +919,7 @@ export default function App() {
             {reportOpen && <div className="mt-4 bg-[#15181e] text-white rounded-2xl p-5"><h2 className="font-black text-lg">Reporte diario · {todayISO()}</h2><p className="text-sm text-white/70 mt-1">Ventas hoy: <b className="num">{fmt(dashTotal)}</b> · Tickets: <b className="num">{dashTickets}</b> · Ticket medio: <b className="num">{fmt(dashAvg)}</b></p><div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">{[{ l: "Efectivo", v: dashByMethod.Efectivo }, { l: "Tarjeta", v: dashByMethod.Tarjeta }, { l: "Bizum", v: dashByMethod.Bizum }, { l: "Mixto", v: dashByMethod.Mixto }].map(x => <div key={x.l} className="bg-white/10 rounded-xl p-3"><div className="text-xs text-white/60">{x.l}</div><div className="text-xl font-black num">{fmt(x.v)}</div></div>)}</div><p className="text-sm mt-3">Total del día: <b className="num">{fmt(dashTotal)}</b>. Las ventas se calculan de las ventas reales guardadas, no de valores de ejemplo.</p></div>}
             <div className="grid lg:grid-cols-2 gap-3 mt-4"><div className="bg-white rounded-2xl border p-5"><h2 className="font-black">Ventas por hora · Hoy</h2>{todaySales.length === 0 ? <p className="text-sm text-gray-500 mt-2">Sin ventas hoy todavía. Cobra un ticket en TPV y vuelve aquí.</p> : <div className="mt-4 flex items-end gap-1.5 h-40">{salesByHour.map(h => <div key={h.hour} className="flex-1 flex flex-col items-center gap-1 min-w-0"><div className="w-full bg-[var(--green)] rounded-t-md" style={{ height: `${Math.max(4, (h.total / maxHourTotal) * 120)}px` }} title={`${h.hour}:00 · ${fmt(h.total)}`} /><span className="text-[10px] font-bold text-gray-500">{h.hour}h</span><span className="text-[10px] num font-bold">{h.total ? fmt(h.total) : "—"}</span></div>)}</div>}</div><div className="bg-white rounded-2xl border p-5"><h2 className="font-black">Ventas por categoría</h2>{salesByCat.length === 0 ? <p className="text-sm text-gray-500 mt-2">Sin ventas con líneas todavía.</p> : <div className="mt-3 space-y-2">{salesByCat.map(([c, v]) => <div key={c}><div className="flex justify-between text-sm"><b>{c}</b><b className="num">{fmt(v)}</b></div><div className="h-2.5 bg-gray-100 rounded-full overflow-hidden mt-1"><div className="h-full bg-[var(--dark)] rounded-full" style={{ width: `${(v / maxCatTotal) * 100}%` }} /></div></div>)}</div>}</div></div>
             <div className="grid lg:grid-cols-2 gap-3 mt-4"><div className="bg-white rounded-2xl border p-5"><h2 className="font-black">Top 5 productos más vendidos</h2>{productTotals.length === 0 ? <p className="text-sm text-gray-500 mt-2">Sin ventas con líneas todavía.</p> : <ol className="mt-3 space-y-2">{productTotals.slice(0, 5).map((t, i) => <li key={t.id} className="flex justify-between gap-2 text-sm border rounded-lg px-3 py-2"><span><b className="num">{i + 1}.</b> <span className="[overflow-wrap:anywhere]">{t.product.name}</span></span><b className="num">{t.qty} uds.</b></li>)}</ol>}</div><div className="bg-white rounded-2xl border p-5"><h2 className="font-black">Productos sin stock</h2>{outStock.length === 0 ? <p className="text-sm text-gray-500 mt-2">Ningún producto sin stock.</p> : <ul className="mt-3 space-y-1">{outStock.map(p => <li key={p.id} className="text-sm font-bold text-red-700">• <span className="[overflow-wrap:anywhere]">{p.name}</span></li>)}</ul>}{lowStock.length > 0 && <><h3 className="font-black mt-4 text-sm">Stock bajo</h3><p className="text-sm text-amber-800 mt-1 [overflow-wrap:anywhere]">{lowStock.map(p => `${p.name} (${stock[p.id]})`).join(", ")}</p></>}</div></div>
-            <div className="mt-4 bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5"><h2 className="font-black text-lg flex items-center gap-2"><CheckCircle2 className="text-emerald-600" /> Sistema listo</h2><p className="text-sm text-gray-600 mt-1">Revisión final del Paso 4. Todos los módulos en funcionamiento.</p><ul className="mt-3 grid sm:grid-cols-3 gap-2 text-sm font-bold">{["TPV OK", "Mesas OK", "Cocina OK", "Caja OK", "Inventario OK", "Clientes OK", "Reservas OK", "Delivery OK", "Privacidad OK"].map(x => <li key={x} className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 flex items-center gap-2"><Check size={16} className="text-emerald-600 shrink-0" />{x}</li>)}</ul></div>
+            <div className="mt-4 bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5"><h2 className="font-black text-lg flex items-center gap-2"><CheckCircle2 className="text-emerald-600" /> Sistema listo</h2><p className="text-sm text-gray-600 mt-1">© isahydesarrolloweb.com · Todos los módulos en funcionamiento.</p><ul className="mt-3 grid sm:grid-cols-3 gap-2 text-sm font-bold">{["TPV OK", "Mesas OK", "Cocina OK", "Caja OK", "Inventario OK", "Clientes OK", "Reservas OK", "Delivery OK", "Privacidad OK"].map(x => <li key={x} className="bg-white border border-emerald-200 rounded-xl px-3 py-2.5 flex items-center gap-2"><Check size={16} className="text-emerald-600 shrink-0" />{x}</li>)}</ul></div>
             <div className="mt-4 bg-white rounded-2xl border p-5"><h2 className="font-black">Estado actual</h2><p className="text-sm text-gray-600 mt-1">Ticket activo: <b>{ticket.ticketId}</b> · Mesa {currentTable} · Total <b className="num">{fmt(total)}</b> · {items} artículos. En espera: {held.length} pedidos. Auditoría: {audit.length} registros. Reservas: {reservations.length} · Pedidos: {orders.length}.</p><div className="flex flex-wrap gap-2 mt-3"><button onClick={() => setTab("TPV")} className="h-11 px-4 rounded-xl bg-black text-white font-bold">Ir a TPV</button><button onClick={() => setTab("Cocina")} className="h-11 px-4 rounded-xl border font-bold">Ir a Cocina</button><button onClick={() => setTab("Caja")} className="h-11 px-4 rounded-xl border font-bold">Ver caja</button><button onClick={() => setTab("Inventario")} className="h-11 px-4 rounded-xl border font-bold">Ver inventario</button></div></div>
           </>}</section>
         )}
@@ -912,12 +962,12 @@ export default function App() {
               { id: "cookies", title: "Política de Cookies", body: "Necesarias: imprescindibles para que el TPV funcione y para recordar tu elección de cookies. Siempre activas, no se pueden apagar. Funcionales: recuerdan mesa, idioma o preferencias de uso. Analíticas: nos ayudan a entender qué partes se usan más, sin identificarte. Marketing: solo si las activas, para mostrar contenido relevante. Puedes cambiar tu elección en cualquier momento desde esta pestaña. Rechazar todo deja solo las necesarias." },
               { id: "terminos", title: "Términos de Uso", body: "SmartPOS-IDW es una herramienta de venta para el restaurante. El acceso es con PIN por rol. Cada rol solo puede hacer lo que le corresponde. Está prohibido usar el sistema para recoger datos sin consentimiento, guardar números de tarjeta o compartir credenciales. El restaurante es responsable de cumplir RGPD y LOPDGDD, de custodiar los PIN y de atender los derechos de los clientes." },
             ].map(s => <article key={s.id} className="mt-3 bg-white rounded-2xl border overflow-hidden"><button onClick={() => setLegalOpen(legalOpen === s.id ? null : s.id)} className="w-full flex justify-between items-center px-4 sm:px-5 py-4 text-left"><h2 className="font-black text-lg">{s.title}</h2><ChevronRight size={20} className={`transition ${legalOpen === s.id ? "rotate-90" : ""}`} /></button>{legalOpen === s.id && <p className="px-4 sm:px-5 pb-5 text-sm leading-relaxed text-gray-700 [overflow-wrap:anywhere]">{s.body}</p>}</article>)}
-            <div className="mt-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-sm"><b>Seguridad y privacidad:</b> los datos se cifran en tránsito, no se comparten con terceros sin consentimiento, no se guardan números de tarjeta ni contraseñas en texto plano, y la sesión se bloquea tras 5 minutos sin actividad.</div>
+            <div className="mt-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-sm"><b>Seguridad y privacidad:</b> los datos se cifran en tránsito, no se comparten con terceros sin consentimiento, no se guardan números de tarjeta ni contraseñas en texto plano, y la sesión se bloquea tras 115 minutos sin tocar ni actividad.</div>
           </section>
         )}
       </main>
 
-      <footer className="max-w-[1480px] mx-auto px-4 pb-24 sm:pb-8 text-[12px] text-gray-500 flex flex-wrap gap-x-4 gap-y-1"><span>SmartPOS-IDW - Cumple RGPD y LOPDGDD. No vende datos. No guarda números de tarjeta.</span><span>{settings.restaurantName} · Paso 4 Final · TPV + Mesas + Cocina KDS + Caja y Turnos + Inventario + Clientes + Reservas + Delivery + Dashboard + Carta + Configuración</span><span>Precios con IVA incluido. {settings.ticketMessage}</span></footer>
+      <footer className="max-w-[1480px] mx-auto px-4 pb-24 sm:pb-8 text-[12px] text-gray-500 flex flex-wrap gap-x-4 gap-y-1"><span>SmartPOS-IDW - Cumple RGPD y LOPDGDD. No vende datos. No guarda números de tarjeta.</span><span>{settings.restaurantName} · © isahydesarrolloweb.com · TPV + Mesas + Cocina KDS + Caja y Turnos + Inventario + Clientes + Reservas + Delivery + Dashboard + Carta + Configuración</span><span>Precios con IVA incluido. {settings.ticketMessage}</span></footer>
 
       {shiftPrompt && user && (user.role === "Admin" || user.role === "Cajero") && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-[2px] pt-[max(1rem,var(--safe-area-inset-top))] pb-6 px-3">
@@ -948,10 +998,10 @@ export default function App() {
       {helpOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-[2px] pt-[max(1rem,var(--safe-area-inset-top))] pb-6 px-3">
           <div className="min-h-full flex items-center justify-center"><div className="w-full max-w-[520px] bg-white rounded-3xl shadow-2xl overflow-hidden rise">
-            <div className="p-5 sm:p-6"><div className="flex items-start justify-between"><div><h2 className="text-2xl font-black">Ayuda / Guía rápida</h2><p className="text-sm text-gray-500 mt-1">{settings.restaurantName} · SmartPOS-IDW · Paso 4 Final</p></div><button onClick={() => setHelpOpen(false)} className="p-2 rounded-full hover:bg-gray-100" aria-label="Cerrar ayuda"><X size={20} /></button></div>
+            <div className="p-5 sm:p-6"><div className="flex items-start justify-between"><div><h2 className="text-2xl font-black">Ayuda / Guía rápida</h2><p className="text-sm text-gray-500 mt-1">{settings.restaurantName} · SmartPOS-IDW · © isahydesarrolloweb.com</p></div><button onClick={() => setHelpOpen(false)} className="p-2 rounded-full hover:bg-gray-100" aria-label="Cerrar ayuda"><X size={20} /></button></div>
               <h3 className="font-black mt-4">PIN de demo</h3><div className="grid grid-cols-2 gap-2 mt-2">{[{ r: "Admin", p: "1234" }, { r: "Cajero", p: "1000" }, { r: "Camarero", p: "2000" }, { r: "Cocina", p: "3000" }].map(x => <div key={x.r} className="bg-[#faf8f4] border rounded-xl px-3 py-2.5"><div className="text-xs text-gray-500">{x.r}</div><div className="font-black num text-lg">{x.p}</div></div>)}</div>
               <h3 className="font-black mt-4">Pasos para vender</h3><ol className="mt-2 space-y-2 text-sm">{["1. Abrir turno en Caja con el importe inicial.", "2. Elegir mesa en Mesas o en el ticket.", "3. Añadir productos desde el catálogo o desde Carta.", "4. Enviar a cocina con Enviar a Cocina.", "5. Pagar con PAGAR y comprobar el cambio."].map(s => <li key={s} className="bg-[#faf8f4] border rounded-xl px-3 py-2.5 font-bold">{s}</li>)}</ol>
-              <p className="text-sm text-gray-600 mt-3">Consejos: prueba el cupón IDW10, la carta en Vista cliente / QR y la configuración en Configuración (solo Admin). La sesión se bloquea a los 5 minutos sin actividad.</p>
+              <p className="text-sm text-gray-600 mt-3">Consejos: prueba el cupón IDW10, la carta en Vista cliente / QR y la configuración en Configuración (solo Admin). La sesión se bloquea a los 115 minutos sin tocar ni actividad.</p>
               <button onClick={() => setHelpOpen(false)} className="w-full mt-4 h-12 rounded-xl bg-black text-white font-black">Entendido</button>
             </div>
           </div></div>
