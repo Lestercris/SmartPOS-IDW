@@ -708,6 +708,29 @@ export default function App() {
   const canSeeCash = user.role === "Admin" || user.role === "Cajero";
 
   const isCustomerLink = typeof window !== 'undefined' && (window.location.href.includes('vista=cliente') || new URLSearchParams(window.location.search).get('vista') === 'cliente');
+  const isKitchenLink = typeof window !== 'undefined' && (window.location.href.includes('vista=cocina') || window.location.href.includes('vista=kds') || new URLSearchParams(window.location.search).get('vista') === 'cocina' || new URLSearchParams(window.location.search).get('vista') === 'kds');
+  if (isKitchenLink) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f1115', color: 'white', padding: '20px', fontFamily: 'system-ui' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div><div style={{ fontSize: '26px', fontWeight: 900 }}>🍳 COCINA / KDS · {settings.restaurantName}</div><div style={{ opacity: 0.6, fontSize: '12px' }}>© isahydesarrolloweb.com · Sin PIN · Solo cocina</div></div>
+          <div style={{ background: '#f97316', color: 'black', padding: '6px 12px', borderRadius: '999px', fontWeight: 800, fontSize: '12px' }}>● EN VIVO</div>
+        </div>
+        <div style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+          {kds.length === 0 ? (
+            <div style={{ background: '#1c1f26', borderRadius: '20px', padding: '24px' }}><h2 style={{ margin: 0 }}>Sin pedidos en cocina</h2><p style={{ opacity: 0.6 }}>Cuando en TPV pulses Enviar a Cocina, aquí aparecerá el pedido.</p><p style={{ opacity: 0.6, fontSize: '13px' }}>Para volver al TPV, quita <b>?vista=cocina</b> del enlace.</p></div>
+          ) : kds.map(o => (
+            <div key={o.id} style={{ background: o.status === 'Listo' ? '#14532d' : '#1c1f26', borderRadius: '20px', padding: '18px', border: '2px solid #f97316' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>Mesa {o.table} · {o.ticketId}</b><span>{o.status}</span></div>
+              <div style={{ marginTop: '10px', display: 'grid', gap: '6px' }}>{o.items.map((it, idx) => { const p = products.find(x => x.id === it.id); return <div key={idx} style={{ background: '#2a2e37', borderRadius: '10px', padding: '10px', display: 'flex', justifyContent: 'space-between' }}><span>{it.qty} × {p ? p.name : it.id}</span><span>{p ? p.name : ''}</span></div>; })}</div>
+              <div style={{ opacity: 0.6, fontSize: '12px', marginTop: '10px' }}>Nota: {o.notes || 'Sin notas'}</div>
+            </div>
+          ))}
+        </div>
+        <p style={{ textAlign: 'center', opacity: 0.5, fontSize: '12px', marginTop: '20px' }}>© isahydesarrolloweb.com · Vista cocina sin PIN. No muestra caja ni clientes.</p>
+      </div>
+    );
+  }
   if (isCustomerLink) {
     const lastItem = ticket?.lines?.[ticket.lines.length - 1];
     const lastProduct = lastItem ? products.find(p => p.id === lastItem.id) : undefined;
