@@ -707,7 +707,7 @@ export default function App() {
   const canPay = user.role !== "Camarero" && user.role !== "Cocina";
   const canSeeCash = user.role === "Admin" || user.role === "Cajero";
 
-  const isCustomerLink = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('vista') === 'cliente';
+  const isCustomerLink = typeof window !== 'undefined' && (window.location.href.includes('vista=cliente') || new URLSearchParams(window.location.search).get('vista') === 'cliente');
   if (isCustomerLink) {
     const lastItem = ticket?.lines?.[ticket.lines.length - 1];
     const lastProduct = lastItem ? products.find(p => p.id === lastItem.id) : undefined;
